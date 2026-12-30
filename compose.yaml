@@ -1,0 +1,48 @@
+name: opsboard
+
+services:
+  backend:
+    build: ./backend
+    image: opsboard-backend
+    environment:
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-sqlite:////data/opsboard.db}
+      SAMPLE_INTERVAL: ${SAMPLE_INTERVAL:-5}
+    volumes:
+      - app-data:/data
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: opsboard-frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    profiles: [postgres]
+    environment:
+      POSTGRES_USER: opsboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opsboard}
+      POSTGRES_DB: opsboard
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "opsboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  pg-data:
