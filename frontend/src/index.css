@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-series: var(--series);
+  --color-rail: #17233b;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #edf0f5; --panel: #ffffff; --line: #d5dbe6; --ink: #17233b; --muted: #56627a;
+  --accent: #3550d4; --ok: #0f7a5a; --warn: #9a5b00; --bad: #c22f4e; --series: #0e7c86;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1626; --panel: #182238; --line: #2a3754; --ink: #e8ecf5; --muted: #9aa6c0;
+  --accent: #8ea0ff; --ok: #4ccfa3; --warn: #efb65c; --bad: #ff7d97; --series: #5fd0d8;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); }
+html { scroll-behavior: smooth; scroll-padding-top: 8rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
