@@ -42,17 +42,16 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: streamlit
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-python@v7
         with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: streamlit/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests -q
 
   docker:
     needs: [backend, frontend]
@@ -62,15 +61,15 @@ jobs:
       - name: Start the stack and smoke test it
         run: |
           docker compose up -d --build --wait
-          curl --fail http://localhost:8080/
-          curl --fail http://localhost:8080/api/services
+          curl --fail http://localhost:8501/
+          curl --fail http://localhost:8000/api/services
       - name: Smoke test the PostgreSQL profile
         env:
           COMPOSE_DATABASE_URL: postgresql+psycopg://opsboard:opsboard@db:5432/opsboard
         run: |
           docker compose down -v
           docker compose --profile postgres up -d --wait
-          curl --fail http://localhost:8080/api/services
+          curl --fail http://localhost:8000/api/services
       - if: failure()
         run: docker compose --profile postgres logs
       - if: always()
@@ -92,7 +91,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for part in backend frontend; do
+          for part in backend streamlit; do
             image="ghcr.io/${GITHUB_REPOSITORY,,}-$part"
             docker build -t "$image:$GITHUB_SHA" -t "$image:latest" "./$part"
             docker push --all-tags "$image"
