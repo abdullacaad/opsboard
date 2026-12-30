@@ -18,10 +18,12 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
-    image: opsboard-frontend
+    build: ./streamlit
+    image: opsboard-streamlit
+    environment:
+      API_BASE_URL: http://backend:8000
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_PORT:-8501}:8501"
     depends_on:
       backend:
         condition: service_healthy

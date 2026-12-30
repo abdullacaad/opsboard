@@ -1,26 +1,23 @@
 # OpsBoard
 
-A DevOps operations dashboard that runs entirely on your machine: service health, live metrics, threshold alerts, deployment history and logs. No cloud account or payment card.
+An interactive Streamlit DevOps operations console that runs entirely on your machine: service health, live metrics, threshold alerts, deployment history and logs. No cloud account or payment card.
 
-![Overview in light mode](docs/screenshots/overview-light.png)
+## Screenshots
 
-| Metrics, dark mode | Alerts and deployments | Mobile |
-|---|---|---|
-| ![Metric charts](docs/screenshots/metrics-dark.png) | ![Alerts and deployments](docs/screenshots/operations-light.png) | ![Mobile layout](docs/screenshots/mobile-dark.png) |
+![OpsBoard Streamlit console](docs/screenshots/streamlit-console.png)
 
 ## Features
-- CPU, memory, request rate, error rate and latency charts over 5, 15 or 60 minutes
-- Service health cards, deployment timeline, log viewer with level filter and search
+- Dark interactive console: sidebar service/environment/time-range filters, red Refresh / Run Alert Scoring button, service drill-down — controls change the data and charts
+- Gradient hero banner, KPI cards (services up, error rate, p95 latency, deploys today), blue request-rate / error-distribution / deployment-mix bar charts
+- Priority alert queue, service inventory, deployment history, alert rules, log viewer with level and search filters
 - Threshold alert rules that fire and resolve on their own, and write log events
-- Dark and light mode, remembered between visits; responsive layout
-- Clearly labelled demo data if the API is unreachable
+- Clearly labelled simulated/demo data if the API is unreachable; live badge when connected
 
 ## Architecture
 ```mermaid
 flowchart LR
-  B[Browser] --> W["nginx (Docker) or Vite (local)"]
-  W -->|static files| UI[React dashboard]
-  W -->|/api| API[FastAPI]
+  B[Browser] --> UI[Streamlit console]
+  UI -->|/api| API[FastAPI]
   S[Background sampler] -->|psutil| H[Host CPU and memory]
   S --> M[(In-memory history)]
   S --> R[Alert rules]
@@ -32,13 +29,13 @@ flowchart LR
 ```
 Design choices are explained in [docs/architecture.md](docs/architecture.md).
 
-**Stack:** React, Vite, Tailwind CSS, Recharts, FastAPI, SQLAlchemy, psutil, pytest, Vitest, Docker Compose, GitHub Actions.
+**Stack:** Streamlit, Plotly, pandas, FastAPI, SQLAlchemy, psutil, pytest, Docker Compose, GitHub Actions. The earlier React frontend remains in `frontend/` as legacy; Compose and CI now run the Streamlit console.
 
 ## Run with Docker
 ```bash
 docker compose up --build
 ```
-Open http://localhost:8080. Stop with `docker compose down` (add `-v` to delete the data).
+Open http://localhost:8501. Stop with `docker compose down` (add `-v` to delete the data).
 
 ### PostgreSQL profile
 Copy `.env.example` to `.env`, uncomment `POSTGRES_PASSWORD` and `COMPOSE_DATABASE_URL`, then:
@@ -48,7 +45,7 @@ docker compose --profile postgres up --build
 The password is applied when the database volume is first created.
 
 ## Run locally
-Needs Python 3.11+ and Node 22.22.2+.
+Needs Python 3.11+.
 
 Terminal 1:
 ```bash
@@ -60,9 +57,9 @@ uvicorn app.main:app --reload
 ```
 Terminal 2:
 ```bash
-cd frontend
-npm install
-npm run dev                      # http://localhost:5173
+cd streamlit
+pip install -r requirements.txt
+streamlit run streamlit_app/app.py   # http://localhost:8501
 ```
 To use your own PostgreSQL, `pip install -r requirements-postgres.txt` and set
 `DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/opsboard` in the shell.
@@ -83,11 +80,11 @@ Interactive docs: http://localhost:8000/docs
 ## Tests and CI
 ```bash
 cd backend && pytest
-cd frontend && npm test && npm run build
+cd streamlit && python -m pytest tests -q
 ```
 Set `TEST_DATABASE_URL` to an empty, disposable database to test against PostgreSQL.
 
-[The workflow](.github/workflows/ci.yml) runs backend tests on SQLite and PostgreSQL, frontend tests and build, then starts the Docker stack and smoke tests it. To also publish images to GitHub Container Registry from `main`, set the repository variable `PUBLISH_IMAGES` to `true`. There is no server deployment.
+[The workflow](.github/workflows/ci.yml) runs backend tests on SQLite and PostgreSQL, Streamlit console tests, then starts the Docker stack and smoke tests it. To also publish images to GitHub Container Registry from `main`, set the repository variable `PUBLISH_IMAGES` to `true`. There is no server deployment.
 
 ## Limitations
 | Data | Source |
@@ -105,7 +102,9 @@ Set `TEST_DATABASE_URL` to an empty, disposable database to test against Postgre
 ```
 backend/app/{api,core,models,services}   API, settings, tables, sampler and rules
 backend/tests/                           API, sampler and rule tests
-frontend/src/{components,hooks,lib,test} Dashboard and tests
+streamlit/streamlit_app/app.py           Interactive console
+streamlit/tests/                         Console tests
+frontend/                                Legacy React dashboard
 docs/                                    Design decisions and screenshots
 .github/workflows/ci.yml                 CI/CD
 compose.yaml                             Whole stack
@@ -119,3 +118,4 @@ compose.yaml                             Whole stack
 - [x] 5. Alerts, deployments, logs
 - [x] 6. Tests, Docker Compose, CI/CD
 - [x] 7. Screenshots, architecture diagram, polish
+- [x] 8. Interactive Streamlit console (sidebar filters, KPI cards, blue bar charts, alert queue, log viewer) replacing React as the Compose/CI frontend
