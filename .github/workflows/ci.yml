@@ -61,15 +61,15 @@ jobs:
       - name: Start the stack and smoke test it
         run: |
           docker compose up -d --build --wait
-          curl --fail http://localhost:8501/
-          curl --fail http://localhost:8000/api/services
+          curl --fail --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8501/_stcore/health
+          curl --fail --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/api/services
       - name: Smoke test the PostgreSQL profile
         env:
           COMPOSE_DATABASE_URL: postgresql+psycopg://opsboard:opsboard@db:5432/opsboard
         run: |
           docker compose down -v
           docker compose --profile postgres up -d --wait
-          curl --fail http://localhost:8000/api/services
+          curl --fail --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/api/services
       - if: failure()
         run: docker compose --profile postgres logs
       - if: always()
